@@ -9,8 +9,31 @@ import {
   Trash2,
   UserPlus,
   Users,
-  X,
 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   getInitials,
   type DocumentDetailResponse,
@@ -116,17 +139,6 @@ export function ShareModal({
     };
   }, [documentId, initialShares, isOpen, propOwner]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        handleClose();
-      }
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [handleClose, isOpen]);
-
   const effectiveSelectedUserId = useMemo(() => {
     if (
       selectedUserId &&
@@ -146,8 +158,6 @@ export function ShareModal({
       ? shares.some((s) => s.user_email.toLowerCase() === normalized)
       : false;
   }, [effectiveSelectedUserId, emailInput, inputMode, shares]);
-
-  if (!isOpen) return null;
 
   async function handleGrantOrUpdate(event: FormEvent) {
     event.preventDefault();
@@ -274,57 +284,42 @@ export function ShareModal({
   const displayOwner = owner ?? currentUser;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
-      onClick={handleClose}
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="share-modal-title"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-4">
-          <div className="min-w-0">
-            <h2
-              id="share-modal-title"
-              className="truncate text-base font-semibold text-slate-900"
-            >
-              Share &ldquo;{documentTitle}&rdquo;
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Manage who can view or edit this document
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Close share modal"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-x-hidden overflow-y-auto p-5 sm:max-w-lg sm:p-6">
+        <DialogHeader className="pr-6">
+          <DialogTitle className="truncate text-base font-semibold text-slate-900">
+            Share &ldquo;{documentTitle}&rdquo;
+          </DialogTitle>
+          <DialogDescription className="text-xs text-slate-500">
+            Manage who can view or edit this document
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="space-y-5 px-6 py-5">
+        <div className="min-w-0 space-y-4 py-1">
           {loading ? (
             <div className="space-y-3">
-              <div className="h-12 animate-pulse rounded-xl bg-slate-100" />
-              <div className="h-24 animate-pulse rounded-xl bg-slate-100" />
+              <Skeleton className="h-14 w-full rounded-xl" />
+              <Skeleton className="h-28 w-full rounded-xl" />
             </div>
           ) : (
             <>
               {displayOwner && (
-                <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                      style={{ backgroundColor: displayOwner.avatar_color }}
-                    >
-                      {getInitials(displayOwner.name)}
-                    </span>
-                    <div className="min-w-0">
+                <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar className="size-8 shrink-0 after:hidden">
+                      <AvatarFallback
+                        className="text-xs font-semibold text-white"
+                        style={{ backgroundColor: displayOwner.avatar_color }}
+                      >
+                        {getInitials(displayOwner.name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-slate-900">
                         {displayOwner.name}{' '}
                         {currentUser?.id === displayOwner.id && (
@@ -336,93 +331,92 @@ export function ShareModal({
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+                  <Badge
+                    variant="secondary"
+                    className="shrink-0 bg-indigo-50 text-indigo-700"
+                  >
                     Owner
-                  </span>
+                  </Badge>
                 </div>
               )}
 
               <form
                 onSubmit={(e) => void handleGrantOrUpdate(e)}
-                className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5"
+                className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3.5"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                     Grant or Update Access
-                  </span>
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInputMode('select');
-                        setInlineError(null);
-                      }}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition-colors ${
-                        inputMode === 'select'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-500 hover:text-slate-700'
-                      }`}
-                    >
-                      <Users className="h-3 w-3" />
-                      Demo user
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setInputMode('email');
-                        setInlineError(null);
-                      }}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition-colors ${
-                        inputMode === 'email'
-                          ? 'bg-white text-slate-900 shadow-2xs'
-                          : 'text-slate-500 hover:text-slate-700'
-                      }`}
-                    >
-                      <Mail className="h-3 w-3" />
-                      By email
-                    </button>
-                  </div>
+                  </Label>
+                  <Tabs
+                    value={inputMode}
+                    onValueChange={(value) => {
+                      setInputMode(value as 'select' | 'email');
+                      setInlineError(null);
+                    }}
+                  >
+                    <TabsList className="h-8">
+                      <TabsTrigger value="select" className="gap-1 px-2 text-xs">
+                        <Users className="h-3 w-3" />
+                        Demo user
+                      </TabsTrigger>
+                      <TabsTrigger value="email" className="gap-1 px-2 text-xs">
+                        <Mail className="h-3 w-3" />
+                        By email
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
                 </div>
 
-                <div className="flex flex-col gap-2 sm:flex-row">
+                <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
                   {inputMode === 'select' ? (
-                    <select
+                    <Select
                       value={effectiveSelectedUserId}
-                      onChange={(e) => setSelectedUserId(e.target.value)}
-                      className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                      onValueChange={setSelectedUserId}
                     >
-                      {shareableUsers.map((user) => (
-                        <option key={user.id} value={user.id}>
-                          {user.name} ({user.email})
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger className="h-9 min-h-9 w-full min-w-0 flex-1 bg-white text-sm">
+                        <SelectValue placeholder="Select a collaborator" />
+                      </SelectTrigger>
+                      <SelectContent position="popper">
+                        {shareableUsers.map((user) => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.name} ({user.email})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   ) : (
-                    <input
+                    <Input
                       type="email"
                       value={emailInput}
                       onChange={(e) => setEmailInput(e.target.value)}
                       placeholder="bob@ajaia.ai or maya@ajaia.ai"
-                      className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                      className="h-9 min-h-9 w-full min-w-0 flex-1 bg-white text-sm"
                     />
                   )}
 
-                  <select
+                  <Select
                     value={role}
-                    onChange={(e) => setRole(e.target.value as ShareRole)}
-                    aria-label="Permission role"
-                    className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                    onValueChange={(value) => setRole(value as ShareRole)}
                   >
-                    <option value="editor">Editor (Can edit)</option>
-                    <option value="viewer">Viewer (Read-only)</option>
-                  </select>
+                    <SelectTrigger
+                      aria-label="Permission role"
+                      className="h-9 min-h-9 w-full bg-white text-sm sm:w-44"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper">
+                      <SelectItem value="editor">Editor (Can edit)</SelectItem>
+                      <SelectItem value="viewer">Viewer (Read-only)</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="flex justify-end">
-                  <button
+                  <Button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-50"
+                    className="min-h-9 w-full bg-indigo-600 text-white hover:bg-indigo-700 sm:w-auto"
                   >
                     {submitting ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
@@ -430,25 +424,34 @@ export function ShareModal({
                       <UserPlus className="h-4 w-4" />
                     )}
                     {isUpdatingExisting ? 'Update Role' : 'Grant Access'}
-                  </button>
+                  </Button>
                 </div>
               </form>
 
               {inlineError && (
-                <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{inlineError}</span>
-                </div>
+                <Alert
+                  variant="destructive"
+                  className="border-rose-200 bg-rose-50 text-rose-700"
+                >
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="text-rose-700">
+                    {inlineError}
+                  </AlertDescription>
+                </Alert>
               )}
 
               {inlineSuccess && !inlineError && (
-                <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{inlineSuccess}</span>
-                </div>
+                <Alert className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                  <AlertDescription className="text-emerald-700">
+                    {inlineSuccess}
+                  </AlertDescription>
+                </Alert>
               )}
 
-              <div>
+              <Separator />
+
+              <div className="min-w-0">
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                   People with access ({shares.length})
                 </h3>
@@ -464,16 +467,18 @@ export function ShareModal({
                       return (
                         <li
                           key={share.user_id}
-                          className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                          className="flex min-w-0 flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between"
                         >
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                              style={{ backgroundColor: share.avatar_color }}
-                            >
-                              {getInitials(share.user_name)}
-                            </span>
-                            <div className="min-w-0">
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <Avatar className="size-8 shrink-0 after:hidden">
+                              <AvatarFallback
+                                className="text-xs font-semibold text-white"
+                                style={{ backgroundColor: share.avatar_color }}
+                              >
+                                {getInitials(share.user_name)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-slate-800">
                                 {share.user_name}
                               </p>
@@ -483,39 +488,50 @@ export function ShareModal({
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            <select
+                          <div className="flex shrink-0 items-center justify-end gap-2">
+                            <Select
                               value={share.role}
                               disabled={isRowBusy}
-                              onChange={(e) =>
+                              onValueChange={(value) =>
                                 void handleRoleChange(
                                   share.user_id,
-                                  e.target.value as ShareRole,
+                                  value as ShareRole,
                                 )
                               }
-                              aria-label={`Change role for ${share.user_name}`}
-                              className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none focus:border-indigo-500 disabled:opacity-50"
                             >
-                              <option value="editor">Editor</option>
-                              <option value="viewer">Viewer</option>
-                            </select>
+                              <SelectTrigger
+                                aria-label={`Change role for ${share.user_name}`}
+                                className="h-9 min-h-9 w-28 bg-white text-xs font-medium"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent position="popper">
+                                <SelectItem value="editor">Editor</SelectItem>
+                                <SelectItem value="viewer">Viewer</SelectItem>
+                              </SelectContent>
+                            </Select>
 
-                            <button
+                            <Button
                               type="button"
+                              variant="outline"
+                              size="sm"
                               disabled={isRowBusy}
                               onClick={() =>
-                                void handleRevoke(share.user_id, share.user_name)
+                                void handleRevoke(
+                                  share.user_id,
+                                  share.user_name,
+                                )
                               }
                               title={`Revoke ${share.user_name}'s access`}
-                              className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                              className="min-h-9 border-slate-200 text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
                             >
                               {isRowBusy ? (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                               ) : (
                                 <Trash2 className="h-3.5 w-3.5" />
                               )}
-                              <span className="hidden sm:inline">Revoke</span>
-                            </button>
+                              <span>Revoke</span>
+                            </Button>
                           </div>
                         </li>
                       );
@@ -527,16 +543,17 @@ export function ShareModal({
           )}
         </div>
 
-        <div className="flex justify-end border-t border-slate-100 px-6 py-3.5">
-          <button
+        <DialogFooter className="-mx-5 -mb-5 px-5 py-3.5 sm:-mx-6 sm:-mb-6 sm:px-6">
+          <Button
             type="button"
+            variant="outline"
             onClick={handleClose}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+            className="min-h-9"
           >
             Done
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

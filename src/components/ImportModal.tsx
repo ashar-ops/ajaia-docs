@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type DragEvent,
-} from 'react';
+import { useCallback, useRef, useState, type DragEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -14,8 +8,17 @@ import {
   Loader2,
   Trash2,
   Upload,
-  X,
 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { formatFileSize } from '@/lib/client-types';
 import {
   ALLOWED_EXTENSIONS,
@@ -67,19 +70,6 @@ export function ImportModal({ isOpen, onClose }: ImportModalProps) {
     setIsDragging(false);
     onClose();
   }, [onClose, submitting]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        handleClose();
-      }
-    }
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [handleClose, isOpen]);
-
-  if (!isOpen) return null;
 
   function pickFile(file: File | undefined) {
     if (!file) return;
@@ -145,41 +135,23 @@ export function ImportModal({ isOpen, onClose }: ImportModalProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
-      onClick={handleClose}
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="import-modal-title"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/15"
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2
-              id="import-modal-title"
-              className="text-base font-semibold text-slate-900"
-            >
-              Import Document
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Supported formats: .txt, .md, .docx — Max file size: 5 MB
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={submitting}
-            aria-label="Close import modal"
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] overflow-x-hidden p-5 sm:max-w-lg sm:p-6">
+        <DialogHeader>
+          <DialogTitle className="text-base font-semibold text-slate-900">
+            Import Document
+          </DialogTitle>
+          <DialogDescription className="text-xs text-slate-500">
+            Supported formats: .txt, .md, .docx — Max file size: 5 MB
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="space-y-4 px-6 py-5">
+        <div className="space-y-4 py-1">
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -188,7 +160,15 @@ export function ImportModal({ isOpen, onClose }: ImportModalProps) {
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
             onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors ${
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            className={`cursor-pointer rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors sm:px-6 sm:py-8 ${
               isDragging
                 ? 'border-indigo-500 bg-indigo-50/70'
                 : 'border-slate-200 bg-slate-50/70 hover:border-indigo-300 hover:bg-slate-50'
@@ -219,10 +199,10 @@ export function ImportModal({ isOpen, onClose }: ImportModalProps) {
           </div>
 
           {selectedFile && (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <FileText className="h-4 w-4 shrink-0 text-indigo-600" />
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-slate-800">
                     {selectedFile.name}
                   </p>
@@ -231,49 +211,57 @@ export function ImportModal({ isOpen, onClose }: ImportModalProps) {
                   </p>
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => {
                   setSelectedFile(null);
                   setError(null);
                 }}
                 disabled={submitting}
                 aria-label="Remove selected file"
-                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-700 disabled:opacity-50"
+                className="h-9 w-9 shrink-0 text-slate-400 hover:text-slate-700"
               >
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </Button>
             </div>
           )}
 
           {error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
+            <Alert
+              variant="destructive"
+              className="border-rose-200 bg-rose-50 text-rose-700"
+            >
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-rose-700">
+                {error}
+              </AlertDescription>
+            </Alert>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 px-6 py-4">
-          <button
+        <DialogFooter className="-mx-5 -mb-5 px-5 py-3.5 sm:-mx-6 sm:-mb-6 sm:px-6">
+          <Button
             type="button"
+            variant="outline"
             onClick={handleClose}
             disabled={submitting}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="min-h-9"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={() => void handleImport()}
             disabled={!selectedFile || submitting}
-            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-9 bg-indigo-600 text-white hover:bg-indigo-700"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {submitting ? 'Importing…' : 'Import & Open'}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

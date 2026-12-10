@@ -30,6 +30,18 @@ import {
   Underline as UnderlineIcon,
   Undo2,
 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   formatRelativeTime,
   htmlToMarkdown,
@@ -370,145 +382,159 @@ export function DocumentEditor() {
       <Navbar />
 
       {loading ? (
-        <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-          <div className="mb-6 flex items-center justify-between gap-4">
-            <div className="h-9 w-64 animate-pulse rounded-lg bg-slate-200/80" />
-            <div className="h-9 w-40 animate-pulse rounded-lg bg-slate-200/80" />
+        <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Skeleton className="h-9 w-56 sm:w-64" />
+            <Skeleton className="h-9 w-40" />
           </div>
-          <div className="mx-auto h-[680px] max-w-[816px] animate-pulse rounded-xl border border-slate-200 bg-white p-12" />
+          <Skeleton className="mx-auto h-[420px] max-w-[816px] rounded-xl sm:h-[640px]" />
         </main>
       ) : loadFailure ? (
-        <main className="mx-auto max-w-xl px-4 py-20 sm:px-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-            <div
-              className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full ${
-                loadFailure.status === 403
-                  ? 'bg-amber-50 text-amber-600'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {loadFailure.status === 403 ? (
-                <Lock className="h-6 w-6" />
-              ) : (
-                <FileWarning className="h-6 w-6" />
-              )}
-            </div>
-
-            <h1 className="text-xl font-semibold text-slate-900">
-              {loadFailure.status === 403
-                ? 'Access Denied'
-                : loadFailure.status === 404
-                  ? 'Document Not Found'
-                  : 'Unable to Load Document'}
-            </h1>
-
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              {loadFailure.status === 403
-                ? `You don't have access to this document as ${
-                    currentUser?.name ?? 'this account'
-                  }.`
-                : loadFailure.message}
-            </p>
-
-            {loadFailure.status === 403 && (
-              <p className="mt-2 text-xs text-slate-500">
-                Tip: Use the{' '}
-                <span className="font-medium text-slate-700">
-                  Demo Account Switcher
-                </span>{' '}
-                in the top-right corner to switch to the owner or an invited
-                collaborator.
-              </p>
-            )}
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+        <main className="mx-auto max-w-xl px-4 py-14 sm:px-6 sm:py-20">
+          <Card className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm ring-0 sm:p-8">
+            <CardContent className="p-0">
+              <div
+                className={`mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full ${
+                  loadFailure.status === 403
+                    ? 'bg-amber-50 text-amber-600'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
               >
-                <ArrowLeft className="h-4 w-4" />
-                Back to Dashboard
-              </Link>
+                {loadFailure.status === 403 ? (
+                  <Lock className="h-6 w-6" />
+                ) : (
+                  <FileWarning className="h-6 w-6" />
+                )}
+              </div>
 
-              {loadFailure.status >= 500 && (
-                <button
-                  type="button"
-                  onClick={handleRetryLoad}
-                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  Retry
-                </button>
+              <h1 className="text-xl font-semibold text-slate-900">
+                {loadFailure.status === 403
+                  ? 'Access Denied'
+                  : loadFailure.status === 404
+                    ? 'Document Not Found'
+                    : 'Unable to Load Document'}
+              </h1>
+
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+                {loadFailure.status === 403
+                  ? `You don't have access to this document as ${
+                      currentUser?.name ?? 'this account'
+                    }.`
+                  : loadFailure.message}
+              </p>
+
+              {loadFailure.status === 403 && (
+                <p className="mt-2 text-xs text-slate-500">
+                  Tip: Use the{' '}
+                  <span className="font-medium text-slate-700">
+                    Demo Account Switcher
+                  </span>{' '}
+                  in the top-right corner to switch to the owner or an invited
+                  collaborator.
+                </p>
               )}
-            </div>
-          </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <Button
+                  asChild
+                  className="min-h-10 rounded-xl bg-indigo-600 px-4 text-white hover:bg-indigo-700"
+                >
+                  <Link href="/">
+                    <ArrowLeft className="h-4 w-4" />
+                    Back to Dashboard
+                  </Link>
+                </Button>
+
+                {loadFailure.status >= 500 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleRetryLoad}
+                    className="min-h-10 rounded-xl px-4"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    Retry
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </main>
       ) : (
         doc && (
           <>
             {/* Sticky Document Top Bar */}
             <div className="sticky top-14 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-              <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+              <div className="mx-auto flex max-w-6xl min-w-0 flex-col gap-2.5 px-3 py-2.5 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+                {/* Row 1: Back button + Title */}
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <Link
-                    href="/"
-                    aria-label="Back to Dashboard"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="icon"
+                    className="h-9 w-9 shrink-0 rounded-lg border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   >
-                    <ArrowLeft className="h-4 w-4" />
-                  </Link>
+                    <Link href="/" aria-label="Back to Dashboard">
+                      <ArrowLeft className="h-4 w-4" />
+                    </Link>
+                  </Button>
 
                   <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {editable ? (
-                        <input
-                          type="text"
-                          value={title}
-                          onChange={(e) => handleTitleChange(e.target.value)}
-                          onBlur={() => void performSave()}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.currentTarget.blur();
-                            }
-                          }}
-                          aria-label="Document title"
-                          placeholder="Untitled Document"
-                          className="min-w-[180px] max-w-md flex-1 rounded-md border border-transparent px-2 py-1 text-base font-semibold text-slate-900 outline-none transition-colors hover:border-slate-200 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-500/15"
-                        />
-                      ) : (
-                        <h1 className="truncate px-1 text-base font-semibold text-slate-900">
-                          {doc.title}
-                        </h1>
-                      )}
-
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          accessRole === 'owner'
-                            ? 'bg-indigo-50 text-indigo-700'
-                            : accessRole === 'editor'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-amber-50 text-amber-700'
-                        }`}
-                      >
-                        {accessRole === 'owner'
-                          ? 'Owner'
-                          : accessRole === 'editor'
-                            ? 'Editor'
-                            : 'Viewer (Read-only)'}
-                      </span>
-
-                      {doc.source_filename && (
-                        <span className="hidden shrink-0 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 md:inline-flex">
-                          Imported from {doc.source_filename}
-                        </span>
-                      )}
-                    </div>
+                    {editable ? (
+                      <Input
+                        type="text"
+                        value={title}
+                        onChange={(e) => handleTitleChange(e.target.value)}
+                        onBlur={() => void performSave()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        aria-label="Document title"
+                        placeholder="Untitled Document"
+                        className="h-9 min-w-0 w-full border-transparent bg-transparent px-2 text-base font-semibold text-slate-900 shadow-none hover:border-slate-200 focus-visible:border-indigo-400 focus-visible:bg-white"
+                      />
+                    ) : (
+                      <h1 className="truncate px-1 text-base font-semibold text-slate-900">
+                        {doc.title}
+                      </h1>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Row 2: Role badge, Imported pill, Save status, Action buttons */}
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <Badge
+                    variant="secondary"
+                    className={`shrink-0 text-xs font-semibold ${
+                      accessRole === 'owner'
+                        ? 'bg-indigo-50 text-indigo-700'
+                        : accessRole === 'editor'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
+                    }`}
+                  >
+                    {accessRole === 'owner'
+                      ? 'Owner'
+                      : accessRole === 'editor'
+                        ? 'Editor'
+                        : 'Viewer (Read-only)'}
+                  </Badge>
+
+                  {doc.source_filename && (
+                    <Badge
+                      variant="outline"
+                      className="max-w-[180px] shrink-0 rounded-md border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 sm:max-w-[240px]"
+                    >
+                      <span className="truncate">
+                        Imported from {doc.source_filename}
+                      </span>
+                    </Badge>
+                  )}
+
                   {editable && (
-                    <div className="mr-1 flex items-center gap-1.5 text-xs">
+                    <div className="flex items-center gap-1.5 text-xs">
                       {saveStatus === 'saving' && (
                         <span className="inline-flex items-center gap-1.5 text-slate-500">
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -537,55 +563,61 @@ export function DocumentEditor() {
                     </div>
                   )}
 
-                  {editable && (
-                    <button
-                      type="button"
-                      onClick={() => void performSave()}
-                      disabled={saveStatus === 'saving'}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      <Save className="h-3.5 w-3.5 text-slate-500" />
-                      Save
-                    </button>
-                  )}
+                  <div className="ml-auto flex items-center gap-1.5 lg:ml-1">
+                    {editable && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void performSave()}
+                        disabled={saveStatus === 'saving'}
+                        className="min-h-9 border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                      >
+                        <Save className="h-3.5 w-3.5 text-slate-500" />
+                        <span>Save</span>
+                      </Button>
+                    )}
 
-                  <button
-                    type="button"
-                    onClick={handleExportMarkdown}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                  >
-                    <Download className="h-3.5 w-3.5 text-slate-500" />
-                    Export .md
-                  </button>
-
-                  {isOwner && (
-                    <button
+                    <Button
                       type="button"
-                      onClick={() => setShareModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExportMarkdown}
+                      className="min-h-9 border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      <Share2 className="h-3.5 w-3.5" />
-                      Share
-                      {shares.length > 0 && (
-                        <span className="rounded-full bg-indigo-500/80 px-1.5 py-0.2 text-[10px]">
-                          {shares.length}
-                        </span>
-                      )}
-                    </button>
-                  )}
+                      <Download className="h-3.5 w-3.5 text-slate-500" />
+                      <span>Export .md</span>
+                    </Button>
+
+                    {isOwner && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setShareModalOpen(true)}
+                        className="min-h-9 bg-indigo-600 px-3.5 text-xs font-medium text-white shadow-xs hover:bg-indigo-700"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        <span>Share</span>
+                        {shares.length > 0 && (
+                          <Badge className="ml-0.5 h-4 bg-indigo-500/90 px-1.5 text-[10px] text-white">
+                            {shares.length}
+                          </Badge>
+                        )}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               </div>
 
               {/* Formatting Toolbar or Read-Only Banner */}
               <div className="border-t border-slate-100 bg-slate-50/80">
-                <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6">
+                <div className="mx-auto max-w-6xl px-3 py-1.5 sm:px-6">
                   {editable ? (
                     <div
                       role="toolbar"
                       aria-label="Formatting toolbar"
-                      className="flex flex-wrap items-center gap-1"
+                      className="flex items-center gap-1 overflow-x-auto whitespace-nowrap py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     >
-                      {/* Block styles */}
                       <ToolbarButton
                         label="Normal text"
                         active={Boolean(editor?.isActive('paragraph'))}
@@ -594,7 +626,7 @@ export function DocumentEditor() {
                         }
                       >
                         <Pilcrow className="h-4 w-4" />
-                        <span className="hidden sm:inline text-xs">Normal</span>
+                        <span className="hidden text-xs sm:inline">Normal</span>
                       </ToolbarButton>
 
                       <ToolbarButton
@@ -645,9 +677,11 @@ export function DocumentEditor() {
                         <Heading3 className="h-4 w-4" />
                       </ToolbarButton>
 
-                      <div className="mx-1.5 h-5 w-px bg-slate-200" />
+                      <Separator
+                        orientation="vertical"
+                        className="mx-1 h-5 shrink-0 bg-slate-200"
+                      />
 
-                      {/* Inline marks */}
                       <ToolbarButton
                         label="Bold"
                         active={Boolean(editor?.isActive('bold'))}
@@ -678,9 +712,11 @@ export function DocumentEditor() {
                         <UnderlineIcon className="h-4 w-4" />
                       </ToolbarButton>
 
-                      <div className="mx-1.5 h-5 w-px bg-slate-200" />
+                      <Separator
+                        orientation="vertical"
+                        className="mx-1 h-5 shrink-0 bg-slate-200"
+                      />
 
-                      {/* Lists */}
                       <ToolbarButton
                         label="Bullet List"
                         active={Boolean(editor?.isActive('bulletList'))}
@@ -701,9 +737,11 @@ export function DocumentEditor() {
                         <ListOrdered className="h-4 w-4" />
                       </ToolbarButton>
 
-                      <div className="mx-1.5 h-5 w-px bg-slate-200" />
+                      <Separator
+                        orientation="vertical"
+                        className="mx-1 h-5 shrink-0 bg-slate-200"
+                      />
 
-                      {/* History */}
                       <ToolbarButton
                         label="Undo"
                         disabled={!editor?.can().undo()}
@@ -721,22 +759,22 @@ export function DocumentEditor() {
                       </ToolbarButton>
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 rounded-lg border border-amber-200/80 bg-amber-50/90 px-3 py-1.5 text-xs font-medium text-amber-800">
-                      <Eye className="h-4 w-4 shrink-0 text-amber-600" />
-                      <span>
+                    <Alert className="border-amber-200/80 bg-amber-50/90 px-3 py-2 text-xs font-medium text-amber-800">
+                      <Eye className="h-4 w-4 text-amber-600" />
+                      <AlertDescription className="text-xs font-medium text-amber-800">
                         View-only mode — You have Viewer access from{' '}
                         {owner?.name ?? 'the owner'}. Editing is disabled.
-                      </span>
-                    </div>
+                      </AlertDescription>
+                    </Alert>
                   )}
                 </div>
               </div>
             </div>
 
             {/* Paper Canvas */}
-            <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+            <main className="mx-auto max-w-6xl px-3 py-5 sm:px-6 sm:py-8">
               <div className="mx-auto max-w-[816px]">
-                <div className="ajaia-editor min-h-[680px] rounded-xl border border-slate-200/90 bg-white px-8 py-10 shadow-sm sm:px-14 sm:py-12">
+                <div className="ajaia-editor min-h-[420px] rounded-xl border border-slate-200/90 bg-white px-4 py-6 shadow-sm sm:min-h-[640px] sm:px-8 sm:py-8 md:px-14 md:py-12">
                   <EditorContent editor={editor} />
                 </div>
 
@@ -752,9 +790,7 @@ export function DocumentEditor() {
                     </span>
                   </div>
                   {lastSavedAt && (
-                    <span>
-                      Last saved {formatRelativeTime(lastSavedAt)}
-                    </span>
+                    <span>Last saved {formatRelativeTime(lastSavedAt)}</span>
                   )}
                 </div>
               </div>
@@ -794,20 +830,28 @@ function ToolbarButton({
   children,
 }: ToolbarButtonProps) {
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-        active
-          ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
-          : 'border-transparent text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-      }`}
-    >
-      {children}
-    </button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant={active ? 'secondary' : 'ghost'}
+          size="sm"
+          aria-label={label}
+          aria-pressed={active}
+          disabled={disabled}
+          onClick={onClick}
+          className={`h-9 min-h-9 min-w-9 shrink-0 gap-1 px-2 text-sm font-medium ${
+            active
+              ? 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100/80'
+              : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+          }`}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }

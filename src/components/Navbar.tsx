@@ -1,149 +1,142 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Check, ChevronDown, FileText, Loader2 } from 'lucide-react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
 import { getInitials } from '@/lib/client-types';
 import { useUser } from './UserProvider';
 
 export function Navbar() {
   const { currentUser, users, loadingUsers, switchingUser, switchUser } =
     useUser();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setMenuOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setMenuOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [menuOpen]);
+  const firstName = currentUser?.name.trim().split(/\s+/)[0] ?? '';
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-slate-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-30 h-14 w-full border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-full max-w-6xl min-w-0 items-center justify-between gap-2 px-3 sm:px-6">
         <Link
           href="/"
-          className="group flex items-center gap-2.5 rounded-lg py-1 pr-2 transition-colors hover:opacity-90"
+          className="group flex min-w-0 shrink-0 items-center gap-2 rounded-lg py-1 pr-2 transition-opacity hover:opacity-90"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs transition-transform group-hover:scale-[1.03]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs transition-transform group-hover:scale-[1.03]">
             <FileText className="h-4 w-4" />
           </span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-semibold tracking-tight text-slate-900">
-              Ajaia Docs
-            </span>
-          </div>
+          <span className="truncate text-base font-semibold tracking-tight text-slate-900">
+            Ajaia Docs
+          </span>
         </Link>
 
-        <div className="relative" ref={dropdownRef}>
+        <div className="flex min-w-0 shrink-0 items-center">
           {loadingUsers || !currentUser ? (
-            <div className="flex h-9 w-48 animate-pulse items-center gap-2 rounded-full border border-slate-200 bg-slate-100 px-3" />
+            <Skeleton className="h-9 w-28 rounded-full sm:w-48" />
           ) : (
-            <button
-              type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              disabled={switchingUser}
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
-              className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1 pl-1.5 pr-3 text-left shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50 disabled:opacity-60"
-            >
-              <span
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                style={{ backgroundColor: currentUser.avatar_color }}
-              >
-                {getInitials(currentUser.name)}
-              </span>
-              <span className="flex items-baseline gap-1.5">
-                <span className="text-sm font-medium text-slate-800">
-                  {currentUser.name}
-                </span>
-                <span className="hidden text-xs text-slate-500 sm:inline">
-                  {currentUser.email}
-                </span>
-              </span>
-              {switchingUser ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-400" />
-              ) : (
-                <ChevronDown
-                  className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
-                    menuOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              )}
-            </button>
-          )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={switchingUser}
+                  aria-label="Demo Account Switcher"
+                  className="h-9 max-w-full gap-2 rounded-full border-slate-200 bg-white pl-1.5 pr-2.5 shadow-2xs hover:bg-slate-50 sm:pr-3"
+                >
+                  <Avatar size="sm" className="size-6.5 shrink-0 after:hidden">
+                    <AvatarFallback
+                      className="text-[11px] font-semibold text-white"
+                      style={{ backgroundColor: currentUser.avatar_color }}
+                    >
+                      {getInitials(currentUser.name)}
+                    </AvatarFallback>
+                  </Avatar>
 
-          {menuOpen && currentUser && (
-            <div
-              role="menu"
-              aria-label="Demo Account Switcher"
-              className="absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl shadow-slate-900/10"
-            >
-              <div className="border-b border-slate-100 px-3.5 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="flex min-w-0 items-baseline gap-1.5">
+                    <span className="truncate text-sm font-medium text-slate-800 sm:hidden">
+                      {firstName}
+                    </span>
+                    <span className="hidden truncate text-sm font-medium text-slate-800 sm:inline">
+                      {currentUser.name}
+                    </span>
+                    <span className="hidden truncate text-xs text-slate-500 md:inline">
+                      {currentUser.email}
+                    </span>
+                  </span>
+
+                  {switchingUser ? (
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-slate-400" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+
+              <DropdownMenuContent
+                align="end"
+                className="w-72 max-w-[calc(100vw-2rem)] p-1.5"
+              >
+                <DropdownMenuLabel className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                   Demo Account Switcher
-                </p>
-              </div>
-              <div className="py-1">
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+
                 {users.map((user) => {
                   const isActive = user.id === currentUser.id;
                   return (
-                    <button
+                    <DropdownMenuItem
                       key={user.id}
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuOpen(false);
+                      onSelect={() => {
                         void switchUser(user.id);
                       }}
-                      className={`flex w-full items-center gap-3 px-3.5 py-2 text-left transition-colors ${
-                        isActive
-                          ? 'bg-indigo-50/70 text-indigo-950'
-                          : 'text-slate-700 hover:bg-slate-50'
+                      className={`flex cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 ${
+                        isActive ? 'bg-indigo-50/80 text-indigo-950' : ''
                       }`}
                     >
-                      <span
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                        style={{ backgroundColor: user.avatar_color }}
-                      >
-                        {getInitials(user.name)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
-                          {user.name}
-                        </span>
+                      <Avatar className="size-8 shrink-0 after:hidden">
+                        <AvatarFallback
+                          className="text-xs font-semibold text-white"
+                          style={{ backgroundColor: user.avatar_color }}
+                        >
+                          {getInitials(user.name)}
+                        </AvatarFallback>
+                      </Avatar>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-medium text-slate-900">
+                            {user.name}
+                          </span>
+                          {isActive && (
+                            <Badge
+                              variant="secondary"
+                              className="h-4 bg-indigo-100 px-1.5 text-[10px] font-semibold text-indigo-700"
+                            >
+                              Active
+                            </Badge>
+                          )}
+                        </div>
                         <span className="block truncate text-xs text-slate-500">
                           {user.email}
                         </span>
-                      </span>
+                      </div>
+
                       {isActive && (
                         <Check className="h-4 w-4 shrink-0 text-indigo-600" />
                       )}
-                    </button>
+                    </DropdownMenuItem>
                   );
                 })}
-              </div>
-            </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
       </div>

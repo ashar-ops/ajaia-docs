@@ -20,6 +20,22 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   formatRelativeTime,
   type DocumentShare,
@@ -46,8 +62,10 @@ export function Dashboard() {
   const [creating, setCreating] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [shareTarget, setShareTarget] = useState<DocumentSummary | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DocumentSummary | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +92,7 @@ export function Dashboard() {
         setError(null);
         setOwnedDocs(data.owned);
         setSharedDocs(data.shared);
-        setConfirmDeleteId(null);
+        setDeleteTarget(null);
       } catch (err) {
         if ((err as { name?: string })?.name === 'AbortError') return;
         setError('Network error while loading documents.');
@@ -140,12 +158,12 @@ export function Dashboard() {
     }
   }
 
-  async function handleDeleteDocument(doc: DocumentSummary) {
-    if (deletingId) return;
-    setDeletingId(doc.id);
+  async function handleDeleteDocument() {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
 
     try {
-      const res = await fetch(`/api/documents/${doc.id}`, {
+      const res = await fetch(`/api/documents/${deleteTarget.id}`, {
         method: 'DELETE',
       });
       const data = (await res.json()) as { error?: string };
@@ -155,13 +173,14 @@ export function Dashboard() {
         return;
       }
 
-      setOwnedDocs((prev) => prev.filter((item) => item.id !== doc.id));
-      setConfirmDeleteId(null);
-      showToast(`Deleted "${doc.title}"`, 'info');
+      const deletedTitle = deleteTarget.title;
+      setOwnedDocs((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+      setDeleteTarget(null);
+      showToast(`Deleted "${deletedTitle}"`, 'info');
     } catch {
       showToast('Network error while deleting document.', 'error');
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -177,110 +196,122 @@ export function Dashboard() {
     <div className="min-h-screen bg-[#F8FAFC]">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
               Documents
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 truncate text-sm text-slate-500">
               {currentUser
                 ? `Workspace for ${currentUser.name}`
                 : 'Create, import, and collaborate on documents'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
+          <div className="grid grid-cols-2 gap-2.5 sm:flex sm:shrink-0 sm:items-center">
+            <Button
               type="button"
               onClick={() => void handleCreateDocument()}
               disabled={creating}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700 disabled:opacity-60"
+              className="min-h-10 rounded-xl bg-indigo-600 px-4 text-sm font-medium text-white shadow-xs hover:bg-indigo-700"
             >
               {creating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Plus className="h-4 w-4" />
               )}
-              New Document
-            </button>
+              <span>New Document</span>
+            </Button>
 
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={() => setImportOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:border-slate-300 hover:bg-slate-50"
+              className="min-h-10 rounded-xl border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 shadow-2xs hover:bg-slate-50"
             >
               <FileUp className="h-4 w-4 text-slate-500" />
-              Import File
-            </button>
+              <span>Import File</span>
+            </Button>
           </div>
         </div>
 
         <div className="mb-6">
-          <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
+          <div className="relative w-full sm:max-w-md">
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search documents by title..."
               aria-label="Search documents by title"
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-9 text-sm text-slate-800 placeholder:text-slate-400 shadow-2xs outline-none transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+              className="h-10 rounded-xl border-slate-200 bg-white pr-9 pl-10 text-sm text-slate-800 shadow-2xs placeholder:text-slate-400"
             />
             {searchQuery && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-xs"
                 onClick={() => setSearchQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="absolute top-1/2 right-2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
                 <X className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
         {error && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            <div className="flex items-center gap-2.5">
+          <Alert
+            variant="destructive"
+            className="mb-6 flex flex-wrap items-center justify-between gap-3 border-rose-200 bg-rose-50 px-4 py-3 text-rose-800"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
               <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-              <span>{error}</span>
+              <AlertDescription className="text-rose-800">
+                {error}
+              </AlertDescription>
             </div>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handleRetryLoad}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100/60"
+              className="min-h-8 border-rose-200 bg-white text-xs text-rose-700 hover:bg-rose-100/60"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               Retry
-            </button>
-          </div>
+            </Button>
+          </Alert>
         )}
 
-        <div className="space-y-10">
+        <div className="space-y-8 sm:space-y-10">
           {/* Section 1: My Documents */}
           <section aria-labelledby="my-documents-heading">
-            <div className="mb-3.5 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <h2
-                  id="my-documents-heading"
-                  className="text-base font-semibold text-slate-900"
-                >
-                  My Documents
-                </h2>
-                <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                  {filteredOwned.length}
-                </span>
-              </div>
+            <div className="mb-3.5 flex items-center gap-2.5">
+              <h2
+                id="my-documents-heading"
+                className="text-base font-semibold text-slate-900"
+              >
+                My Documents
+              </h2>
+              <Badge
+                variant="secondary"
+                className="bg-slate-200/80 text-slate-700"
+              >
+                {filteredOwned.length}
+              </Badge>
             </div>
 
             {loading ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {[1, 2, 3].map((item) => (
-                  <div
-                    key={item}
-                    className="h-36 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
-                  />
+                  <Card key={item} className="border border-slate-200/80 p-5 ring-0">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="mt-3 h-4 w-1/2" />
+                    <Skeleton className="mt-6 h-8 w-full" />
+                  </Card>
                 ))}
               </div>
             ) : filteredOwned.length === 0 ? (
@@ -299,123 +330,103 @@ export function Dashboard() {
               </div>
             ) : (
               <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {filteredOwned.map((doc) => {
-                  const isConfirming = confirmDeleteId === doc.id;
-                  const isDeleting = deletingId === doc.id;
+                {filteredOwned.map((doc) => (
+                  <Card
+                    key={doc.id}
+                    className="group flex flex-col justify-between gap-0 rounded-2xl border border-slate-200 bg-white py-0 shadow-2xs ring-0 transition-all hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5"
+                  >
+                    <CardContent className="min-w-0 p-4 sm:p-5">
+                      <div className="flex min-w-0 items-start justify-between gap-2">
+                        <Link
+                          href={`/documents/${doc.id}`}
+                          className="flex min-w-0 flex-1 items-start gap-2.5"
+                        >
+                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                            <FileText className="h-4 w-4" />
+                          </span>
+                          <h3 className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-slate-900 transition-colors group-hover:text-indigo-600">
+                            {doc.title}
+                          </h3>
+                        </Link>
+                        <Badge
+                          variant="secondary"
+                          className="shrink-0 bg-indigo-50 text-[11px] font-medium text-indigo-700"
+                        >
+                          Owner
+                        </Badge>
+                      </div>
 
-                  return (
-                    <div
-                      key={doc.id}
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-all hover:border-slate-300 hover:shadow-md hover:shadow-slate-900/5"
-                    >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <Link
-                            href={`/documents/${doc.id}`}
-                            className="flex min-w-0 flex-1 items-start gap-2.5"
+                      <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
+                        <span className="inline-flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                          {formatRelativeTime(doc.updated_at)}
+                        </span>
+
+                        {doc.share_count > 0 ? (
+                          <span className="inline-flex items-center gap-1 text-slate-600">
+                            <Users className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                            Shared with {doc.share_count}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-slate-500">
+                            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                            Private
+                          </span>
+                        )}
+                      </div>
+
+                      {doc.source_filename && (
+                        <div className="mt-2.5 min-w-0">
+                          <Badge
+                            variant="outline"
+                            className="max-w-full rounded-md border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600"
                           >
-                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
-                              <FileText className="h-4 w-4" />
-                            </span>
-                            <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 group-hover:text-indigo-600 transition-colors">
-                              {doc.title}
-                            </h3>
-                          </Link>
-                          <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
-                            Owner
-                          </span>
-                        </div>
-
-                        <div className="mt-3.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-slate-500">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5 text-slate-400" />
-                            {formatRelativeTime(doc.updated_at)}
-                          </span>
-
-                          {doc.share_count > 0 ? (
-                            <span className="inline-flex items-center gap-1 text-slate-600">
-                              <Users className="h-3.5 w-3.5 text-indigo-500" />
-                              Shared with {doc.share_count}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-slate-500">
-                              <Lock className="h-3.5 w-3.5 text-slate-400" />
-                              Private
-                            </span>
-                          )}
-                        </div>
-
-                        {doc.source_filename && (
-                          <div className="mt-2.5">
-                            <span className="inline-flex max-w-full items-center gap-1 truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                            <span className="truncate">
                               Imported: {doc.source_filename}
                             </span>
-                          </div>
-                        )}
-                      </div>
+                          </Badge>
+                        </div>
+                      )}
+                    </CardContent>
 
-                      <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
-                        {isConfirming ? (
-                          <div className="flex w-full items-center justify-between gap-2">
-                            <span className="text-xs font-medium text-rose-700">
-                              Delete doc?
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                disabled={isDeleting}
-                                onClick={() => setConfirmDeleteId(null)}
-                                className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-                              >
-                                Cancel
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isDeleting}
-                                onClick={() => void handleDeleteDocument(doc)}
-                                className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-700 disabled:opacity-50"
-                              >
-                                {isDeleting && (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                )}
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          <>
-                            <Link
-                              href={`/documents/${doc.id}`}
-                              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
-                              Open
-                            </Link>
+                    <CardFooter className="flex items-center justify-between gap-2 border-t border-slate-100 bg-white px-4 py-2.5 sm:px-5">
+                      <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="min-h-9 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                      >
+                        <Link href={`/documents/${doc.id}`}>
+                          <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                          Open
+                        </Link>
+                      </Button>
 
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => setShareTarget(doc)}
-                                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
-                              >
-                                <Share2 className="h-3.5 w-3.5" />
-                                Share
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(doc.id)}
-                                aria-label={`Delete ${doc.title}`}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-700"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </>
-                        )}
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setShareTarget(doc)}
+                          className="min-h-9 px-2.5 text-xs font-medium text-slate-600 hover:bg-indigo-50 hover:text-indigo-700"
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                          Share
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeleteTarget(doc)}
+                          aria-label={`Delete ${doc.title}`}
+                          className="h-9 w-9 text-slate-500 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
-                    </div>
-                  );
-                })}
+                    </CardFooter>
+                  </Card>
+                ))}
               </div>
             )}
           </section>
@@ -423,9 +434,9 @@ export function Dashboard() {
           {/* Section 2: Shared with Me */}
           <section
             aria-labelledby="shared-documents-heading"
-            className="rounded-2xl border border-slate-200/90 bg-slate-100/60 p-5 sm:p-6"
+            className="rounded-2xl border border-slate-200/90 bg-slate-100/60 p-4 sm:p-6"
           >
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <h2
                   id="shared-documents-heading"
@@ -433,9 +444,12 @@ export function Dashboard() {
                 >
                   Shared with Me
                 </h2>
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 shadow-2xs">
+                <Badge
+                  variant="secondary"
+                  className="bg-white text-slate-700 shadow-2xs"
+                >
                   {filteredShared.length}
-                </span>
+                </Badge>
               </div>
               <span className="text-xs text-slate-500">
                 Collaborations from teammates
@@ -443,12 +457,13 @@ export function Dashboard() {
             </div>
 
             {loading ? (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                 {[1, 2].map((item) => (
-                  <div
-                    key={item}
-                    className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
-                  />
+                  <Card key={item} className="border border-slate-200/80 p-5 ring-0">
+                    <Skeleton className="h-5 w-3/4" />
+                    <Skeleton className="mt-3 h-4 w-2/3" />
+                    <Skeleton className="mt-6 h-6 w-full" />
+                  </Card>
                 ))}
               </div>
             ) : filteredShared.length === 0 ? (
@@ -473,58 +488,66 @@ export function Dashboard() {
                     <Link
                       key={doc.id}
                       href={`/documents/${doc.id}`}
-                      className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition-all hover:border-indigo-300 hover:shadow-md hover:shadow-slate-900/5"
+                      className="group block min-w-0"
                     >
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex min-w-0 flex-1 items-start gap-2.5">
-                            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-colors">
-                              <FileText className="h-4 w-4" />
-                            </span>
-                            <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 group-hover:text-indigo-600 transition-colors">
-                              {doc.title}
-                            </h3>
+                      <Card className="flex h-full flex-col justify-between gap-0 rounded-2xl border border-slate-200 bg-white py-0 shadow-2xs ring-0 transition-all hover:border-indigo-300 hover:shadow-md hover:shadow-slate-900/5">
+                        <CardContent className="min-w-0 p-4 sm:p-5">
+                          <div className="flex min-w-0 items-start justify-between gap-2">
+                            <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 transition-colors group-hover:bg-indigo-50 group-hover:text-indigo-600">
+                                <FileText className="h-4 w-4" />
+                              </span>
+                              <h3 className="line-clamp-2 min-w-0 text-sm font-semibold leading-snug text-slate-900 transition-colors group-hover:text-indigo-600">
+                                {doc.title}
+                              </h3>
+                            </div>
+
+                            <Badge
+                              variant="secondary"
+                              className={`shrink-0 text-[11px] font-semibold ${
+                                isEditor
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              {isEditor ? 'Editor' : 'Viewer'}
+                            </Badge>
                           </div>
 
-                          <span
-                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                              isEditor
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-amber-50 text-amber-700'
-                            }`}
-                          >
-                            {isEditor ? 'Editor' : 'Viewer'}
-                          </span>
-                        </div>
-
-                        <p className="mt-3 text-xs text-slate-600">
-                          Shared by{' '}
-                          <span className="font-medium text-slate-800">
-                            {doc.owner_name}
-                          </span>{' '}
-                          <span className="text-slate-400">
-                            ({doc.owner_email})
-                          </span>
-                        </p>
-
-                        {doc.source_filename && (
-                          <div className="mt-2">
-                            <span className="inline-flex max-w-full items-center truncate rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                              Imported: {doc.source_filename}
+                          <p className="mt-3 truncate text-xs text-slate-600">
+                            Shared by{' '}
+                            <span className="font-medium text-slate-800">
+                              {doc.owner_name}
+                            </span>{' '}
+                            <span className="text-slate-400">
+                              ({doc.owner_email})
                             </span>
-                          </div>
-                        )}
-                      </div>
+                          </p>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5 text-slate-400" />
-                          {formatRelativeTime(doc.updated_at)}
-                        </span>
-                        <span className="font-medium text-indigo-600 group-hover:underline">
-                          Open &rarr;
-                        </span>
-                      </div>
+                          {doc.source_filename && (
+                            <div className="mt-2 min-w-0">
+                              <Badge
+                                variant="outline"
+                                className="max-w-full rounded-md border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+                              >
+                                <span className="truncate">
+                                  Imported: {doc.source_filename}
+                                </span>
+                              </Badge>
+                            </div>
+                          )}
+                        </CardContent>
+
+                        <CardFooter className="flex items-center justify-between border-t border-slate-100 bg-white px-4 py-3 text-xs text-slate-500 sm:px-5">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="h-3.5 w-3.5 text-slate-400" />
+                            {formatRelativeTime(doc.updated_at)}
+                          </span>
+                          <span className="font-medium text-indigo-600 group-hover:underline">
+                            Open &rarr;
+                          </span>
+                        </CardFooter>
+                      </Card>
                     </Link>
                   );
                 })}
@@ -547,6 +570,41 @@ export function Dashboard() {
           }
         />
       )}
+
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) {
+            setDeleteTarget(null);
+          }
+        }}
+      >
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete document?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{deleteTarget?.title}&rdquo; and any collaborator shares for
+              this document will be permanently deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting} className="min-h-9">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleDeleteDocument();
+              }}
+              className="min-h-9 bg-rose-600 text-white hover:bg-rose-700"
+            >
+              {deleting && <Loader2 className="h-4 w-4 animate-spin" />}
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
