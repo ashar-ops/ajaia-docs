@@ -1,7 +1,7 @@
 # Ajaia Docs — Submission Index
 
 - **Live Deployment URL:** https://ajaia-docs-rho-henna.vercel.app/
-- **Walkthrough Video URL:** [PASTE_VIDEO_URL] *(also stored in `WALKTHROUGH_VIDEO_URL.txt`)*
+- **Walkthrough Video URL:** https://youtu.be/5ScF1NfE6AM *(also stored in `WALKTHROUGH_VIDEO_URL.txt`)*
 
 ---
 
